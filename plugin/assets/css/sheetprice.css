@@ -1,0 +1,120 @@
+/* SheetPrice front-end styles. Theme-agnostic, responsive. */
+
+.sheetprice {
+	margin: 1.5em 0;
+	font-size: 1rem;
+}
+
+.sheetprice__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em 1em;
+	align-items: center;
+	margin-bottom: 1em;
+}
+
+.sheetprice__search-label,
+.sheetprice__filter-label {
+	font-weight: 600;
+}
+
+.sheetprice__search,
+.sheetprice__filter {
+	padding: 0.45em 0.6em;
+	border: 1px solid #ccd0d4;
+	border-radius: 4px;
+	font: inherit;
+	max-width: 100%;
+}
+
+.sheetprice__search {
+	flex: 1 1 220px;
+}
+
+.sheetprice__tablewrap {
+	overflow-x: auto;
+}
+
+.sheetprice__table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.sheetprice__table th,
+.sheetprice__table td {
+	text-align: left;
+	padding: 0.55em 0.75em;
+	border-bottom: 1px solid #e2e4e7;
+	vertical-align: top;
+}
+
+.sheetprice__table thead th {
+	border-bottom: 2px solid #3c434a;
+	font-weight: 700;
+}
+
+.sheetprice__table tbody tr:hover {
+	background: rgba(0, 0, 0, 0.03);
+}
+
+.sheetprice__cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 1em;
+}
+
+.sheetprice__card {
+	border: 1px solid #e2e4e7;
+	border-radius: 8px;
+	padding: 1em;
+}
+
+.sheetprice__card-title {
+	margin: 0 0 0.5em;
+	font-size: 1.1em;
+}
+
+.sheetprice__card-fields {
+	margin: 0;
+}
+
+.sheetprice__field {
+	display: flex;
+	justify-content: space-between;
+	gap: 1em;
+	padding: 0.2em 0;
+}
+
+.sheetprice__field dt {
+	font-weight: 600;
+	margin: 0;
+}
+
+.sheetprice__field dd {
+	margin: 0;
+	text-align: right;
+}
+
+.sheetprice--empty {
+	border: 1px dashed #ccd0d4;
+	border-radius: 6px;
+	padding: 1em;
+	color: #50575e;
+}
+
+.sheetprice__noresults {
+	color: #50575e;
+	font-style: italic;
+}
+
+@media (max-width: 600px) {
+	.sheetprice__toolbar {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.sheetprice__search,
+	.sheetprice__filter {
+		width: 100%;
+	}
+}
