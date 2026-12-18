@@ -97,41 +97,25 @@ class SheetPrice_Fetcher {
 			}
 		}
 
-		if ( function_exists( 'wp_remote_get' ) ) {
-			$response = wp_remote_get(
-				$url,
-				array(
-					'timeout'     => 20,
-					'redirection' => 5,
-				)
-			);
-			if ( is_wp_error( $response ) ) {
-				return array( 'error' => $response->get_error_message() );
-			}
-			$code = (int) wp_remote_retrieve_response_code( $response );
-			if ( $code < 200 || $code >= 300 ) {
-				return array( 'error' => 'HTTP ' . $code );
-			}
-			return (string) wp_remote_retrieve_body( $response );
+		if ( ! function_exists( 'wp_remote_get' ) ) {
+			return array( 'error' => 'WordPress HTTP API is unavailable' );
 		}
 
-		// Fallback transport (CLI / test harness without WordPress HTTP API).
-		$context = stream_context_create(
+		$response = wp_remote_get(
+			$url,
 			array(
-				'http' => array(
-					'method'          => 'GET',
-					'timeout'         => 20,
-					'follow_location' => 1,
-					'max_redirects'   => 5,
-					'user_agent'      => 'SheetPrice/1.0',
-				),
+				'timeout'     => 20,
+				'redirection' => 5,
 			)
 		);
-		$body = @file_get_contents( $url, false, $context ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- fallback when the WP HTTP API is unavailable.
-		if ( false === $body ) {
-			return array( 'error' => 'Request failed' );
+		if ( is_wp_error( $response ) ) {
+			return array( 'error' => $response->get_error_message() );
 		}
-		return $body;
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( $code < 200 || $code >= 300 ) {
+			return array( 'error' => 'HTTP ' . $code );
+		}
+		return (string) wp_remote_retrieve_body( $response );
 	}
 
 	/**
@@ -152,46 +136,29 @@ class SheetPrice_Fetcher {
 			}
 		}
 
+		if ( ! function_exists( 'wp_remote_post' ) ) {
+			return array( 'error' => 'WordPress HTTP API is unavailable' );
+		}
+
 		$json = wp_json_encode( $payload );
 
-		if ( function_exists( 'wp_remote_post' ) ) {
-			$response = wp_remote_post(
-				$url,
-				array(
-					'timeout' => 15,
-					'headers' => array( 'Content-Type' => 'application/json' ),
-					'body'    => $json,
-				)
-			);
-			if ( is_wp_error( $response ) ) {
-				return array( 'error' => $response->get_error_message() );
-			}
-			$code = (int) wp_remote_retrieve_response_code( $response );
-			$body = (string) wp_remote_retrieve_body( $response );
-			$data = json_decode( $body, true );
-			if ( $code < 200 || $code >= 300 ) {
-				return array( 'error' => 'HTTP ' . $code );
-			}
-			return is_array( $data ) ? $data : array( 'error' => 'Invalid JSON response' );
-		}
-
-		$context = stream_context_create(
+		$response = wp_remote_post(
+			$url,
 			array(
-				'http' => array(
-					'method'        => 'POST',
-					'timeout'       => 15,
-					'header'        => "Content-Type: application/json\r\n",
-					'content'       => $json,
-					'ignore_errors' => true,
-					'user_agent'    => 'SheetPrice/1.0',
-				),
+				'timeout' => 15,
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => $json,
 			)
 		);
-		$body = @file_get_contents( $url, false, $context ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- fallback when the WP HTTP API is unavailable.
-		if ( false === $body ) {
-			return array( 'error' => 'Request failed' );
+		if ( is_wp_error( $response ) ) {
+			return array( 'error' => $response->get_error_message() );
 		}
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$body = (string) wp_remote_retrieve_body( $response );
 		$data = json_decode( $body, true );
+		if ( $code < 200 || $code >= 300 ) {
+			return array( 'error' => 'HTTP ' . $code );
+		}
 		return is_array( $data ) ? $data : array( 'error' => 'Invalid JSON response' );
 	}
 }

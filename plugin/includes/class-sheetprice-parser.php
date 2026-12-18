@@ -85,18 +85,11 @@ class SheetPrice_Parser {
 			$csv = substr( $csv, 3 );
 		}
 
-		$stream = fopen( 'php://temp', 'r+' );
-		if ( false === $stream ) {
-			return $result;
-		}
-		fwrite( $stream, $csv );
-		rewind( $stream );
-
 		$headers   = null;
 		$cat_index = null;
 		$cat_seen  = array();
 
-		while ( false !== ( $cells = fgetcsv( $stream, 0, ',', '"', '\\' ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions -- CLI-safe CSV parsing of in-memory data. Explicit escape arg avoids the PHP 8.4 deprecation.
+		foreach ( self::split_rows( $csv ) as $cells ) {
 			// Skip fully empty rows.
 			$all_empty = true;
 			foreach ( (array) $cells as $cell ) {
@@ -138,8 +131,89 @@ class SheetPrice_Parser {
 			}
 		}
 
-		fclose( $stream );
 		return $result;
+	}
+
+	/**
+	 * Split CSV text into rows of cells.
+	 *
+	 * A small hand-rolled state machine with the same semantics the parser
+	 * previously got from PHP's CSV stream reader with delimiter ',', enclosure '"' and
+	 * escape '\\': a field whose first character is a quote is quoted, and
+	 * inside a quoted field commas and newlines are literal, "" is an
+	 * escaped quote, and a backslash escapes the next quote or backslash
+	 * (both characters are kept verbatim). Implemented in pure PHP
+	 * over the in-memory string, so parsing needs no stream or filesystem
+	 * functions at all.
+	 *
+	 * @param string $csv Raw CSV text (BOM already stripped).
+	 * @return array[] List of rows; each row is a list of cell strings.
+	 */
+	private static function split_rows( $csv ) {
+		$rows       = array();
+		$row        = array();
+		$field      = '';
+		$in_quotes  = false;
+		$field_open = false; // Current field has begun (a char or an opening quote was seen).
+		$length     = strlen( $csv );
+
+		for ( $i = 0; $i < $length; $i++ ) {
+			$ch = $csv[ $i ];
+
+			if ( $in_quotes ) {
+				if ( '\\' === $ch && $i + 1 < $length && ( '"' === $csv[ $i + 1 ] || '\\' === $csv[ $i + 1 ] ) ) {
+					// Escape sequence: both characters are kept verbatim and
+					// the escaped character loses its special meaning.
+					$field .= $ch . $csv[ $i + 1 ];
+					$i++;
+					continue;
+				}
+				if ( '"' === $ch ) {
+					if ( $i + 1 < $length && '"' === $csv[ $i + 1 ] ) {
+						$field .= '"';
+						$i++;
+						continue;
+					}
+					$in_quotes = false;
+					continue;
+				}
+				$field .= $ch;
+				continue;
+			}
+
+			if ( '"' === $ch && ! $field_open ) {
+				$in_quotes  = true;
+				$field_open = true;
+				continue;
+			}
+
+			if ( ',' === $ch ) {
+				$row[]      = $field;
+				$field      = '';
+				$field_open = false;
+				continue;
+			}
+
+			if ( "\n" === $ch ) {
+				$row[]      = $field;
+				$rows[]     = $row;
+				$row        = array();
+				$field      = '';
+				$field_open = false;
+				continue;
+			}
+
+			$field     .= $ch;
+			$field_open = true;
+		}
+
+		// Flush a final row that is not newline-terminated.
+		if ( $field_open || ! empty( $row ) ) {
+			$row[]  = $field;
+			$rows[] = $row;
+		}
+
+		return $rows;
 	}
 
 	/**

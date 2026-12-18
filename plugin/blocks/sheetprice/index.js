@@ -14,7 +14,9 @@
 
 	var registerBlockType = wp.blocks.registerBlockType;
 	var el = wp.element.createElement;
-	var InspectorControls = ( wp.blockEditor || wp.editor ).InspectorControls;
+	var blockEditor = wp.blockEditor || wp.editor;
+	var InspectorControls = blockEditor.InspectorControls;
+	var useBlockProps = blockEditor.useBlockProps;
 	var PanelBody = wp.components.PanelBody;
 	var TextControl = wp.components.TextControl;
 	var ServerSideRender = wp.serverSideRender;
@@ -22,8 +24,13 @@
 	registerBlockType( 'sheetprice/price-list', {
 		edit: function ( props ) {
 			var listId = props.attributes.listId || '';
+			// apiVersion 3 (iframe editor): the edit component must spread
+			// useBlockProps() onto its outer element.
+			var blockProps = useBlockProps();
 
-			return [
+			return el(
+				'div',
+				blockProps,
 				el(
 					InspectorControls,
 					{ key: 'inspector' },
@@ -40,21 +47,18 @@
 						} )
 					)
 				),
-				el(
-					'div',
-					{ key: 'preview' },
-					listId
-						? el( ServerSideRender, {
-								block: 'sheetprice/price-list',
-								attributes: props.attributes
-						  } )
-						: el(
-								'p',
-								null,
-								'SheetPrice: enter a list ID in the block settings (right sidebar).'
-						  )
-				)
-			];
+				listId
+					? el( ServerSideRender, {
+							key: 'preview',
+							block: 'sheetprice/price-list',
+							attributes: props.attributes
+					  } )
+					: el(
+							'p',
+							{ key: 'preview' },
+							'SheetPrice: enter a list ID in the block settings (right sidebar).'
+					  )
+			);
 		},
 		save: function () {
 			return null; // Dynamic block: rendered on the server.

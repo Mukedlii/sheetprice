@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       SheetPrice — Price List & Menu
+ * Plugin Name:       SheetPrice
  * Plugin URI:        https://github.com/Mukedlii/sheetprice
  * Description:       Turn a public Google Sheet into a searchable, filterable price list or menu on your website. Keep your prices in the Sheet, show them on your site with a shortcode or block, and refresh in one click. The optional Pro service adds automatic hourly sync with change history and one-click rollback.
  * Version:           1.0.0
